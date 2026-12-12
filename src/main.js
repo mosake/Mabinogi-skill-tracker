@@ -1,4 +1,5 @@
 import "./styles.css";
+import { rankValues, remainingAp, selectableRanks } from "./planner.js";
 
 const app = document.querySelector("#app");
 const baseUrl = import.meta.env.BASE_URL;
@@ -71,21 +72,9 @@ function selectedRank(skill) {
   return rank === "N" ? null : rank;
 }
 
-function rankValues(skill, rank) {
-  const effectiveRank = rank?.startsWith("Dan ") ? "1" : rank;
-  return skill.ranks[rank] || skill.ranks[effectiveRank] || {};
-}
-
-function selectableRanks(skill) {
-  const standardRanks = workbook.ranks.slice(0, workbook.ranks.indexOf(skill.maxRank || "1") + 1);
-  const skillRanks = training[race]?.[skill.name]?.ranks || {};
-  const danRanks = ["Dan 1", "Dan 2"].filter((rank) =>
-    Object.hasOwn(skillRanks, rank)
-  );
-  if (Object.hasOwn(skillRanks, "Dan 2")) {
-    danRanks.push("Dan 3");
-  }
-  return [...standardRanks, ...danRanks];
+function ranksForSkill(skill) {
+  const skillTraining = training[race]?.[skill.name]?.ranks;
+  return selectableRanks(skill, workbook.ranks, skillTraining);
 }
 
 function setRank(skill, rank) {
@@ -100,7 +89,7 @@ function totals() {
   let ranked = 0;
   for (const skill of workbook.races[race]) {
     const rank = selectedRank(skill);
-    totals.remainingAp += remainingAp(skill);
+    totals.remainingAp += remainingAp(skill, rank);
     if (rank == null || rank === "N") continue;
     ranked++;
     const values = rankValues(skill, rank);
@@ -109,15 +98,8 @@ function totals() {
   return { ...totals, ranked };
 }
 
-function remainingAp(skill) {
-  const targetRank = skill.maxRank || "1";
-  const targetAp = Number(skill.ranks[targetRank]?.ap || 0);
-  const currentAp = Number(rankValues(skill, selectedRank(skill)).ap || 0);
-  return Math.max(0, targetAp - currentAp);
-}
-
 function categoryRemainingAp(skills) {
-  return skills.reduce((sum, skill) => sum + remainingAp(skill), 0);
+  return skills.reduce((sum, skill) => sum + remainingAp(skill, selectedRank(skill)), 0);
 }
 
 function formatNumber(value) {
@@ -148,7 +130,7 @@ function render() {
   if (!categories.includes(category)) category = "All";
   const filtered = skills.filter((skill) => {
     const categoryMatch = category === "All"
-      || (category === "Dan Training" ? selectableRanks(skill).some((rank) => rank.startsWith("Dan ")) : skill.category === category);
+      || (category === "Dan Training" ? ranksForSkill(skill).some((rank) => rank.startsWith("Dan ")) : skill.category === category);
     const queryMatch = skill.name.toLowerCase().includes(query.toLowerCase());
     return categoryMatch && queryMatch;
   });
@@ -381,7 +363,7 @@ function validateImport(data) {
     const skill = skills.get(skillName);
     if (!skill) throw new Error(`Unknown ${race} skill in import: ${skillName}.`);
     if (rank == null || rank === "" || rank === "N") continue;
-    const availableRanks = selectableRanks(skill);
+    const availableRanks = ranksForSkill(skill);
     if (availableRanks.includes(rank)) {
       result[skillName] = rank;
       continue;
@@ -444,7 +426,7 @@ function findSkill(name) {
 
 function changeRank(name, direction) {
   const skill = findSkill(name);
-  const ranks = selectableRanks(skill);
+  const ranks = ranksForSkill(skill);
   const currentIndex = ranks.indexOf(selectedRank(skill) || "N");
   const nextIndex = Math.max(-1, Math.min(ranks.length - 1, currentIndex + direction));
   setRank(skill, nextIndex <= 0 ? null : ranks[nextIndex]);
@@ -453,7 +435,7 @@ function changeRank(name, direction) {
 function renderSkill(skill) {
   const rank = selectedRank(skill);
   const displayedRank = rank || "N";
-  const availableRanks = selectableRanks(skill);
+  const availableRanks = ranksForSkill(skill);
   const rankIndex = availableRanks.indexOf(displayedRank);
   const values = rank ? rankValues(skill, rank) : null;
   const gains = values
@@ -473,7 +455,7 @@ function renderSkill(skill) {
         </div>
         <p>${skill.category}</p>
         ${gains ? `<div class="skill-gains">${gains}</div>` : `<div class="skill-gains muted">${rank ? "No rank bonuses" : "Rank N baseline"}</div>`}
-        <div class="ap-remaining">${formatNumber(remainingAp(skill))} AP to ${escapeHtml(skill.maxRank || "1")}</div>
+        <div class="ap-remaining">${formatNumber(remainingAp(skill, rank))} AP to ${escapeHtml(skill.maxRank || "1")}</div>
       </div>
       <div class="rank-control">
         <button data-skill="${escapeHtml(skill.name)}" data-direction="-1" ${rankIndex <= 0 ? "disabled" : ""}>−</button>

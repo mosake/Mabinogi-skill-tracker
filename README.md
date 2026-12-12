@@ -32,6 +32,12 @@ Create a production build with:
 npm run build
 ```
 
+Run the planner logic tests with:
+
+```sh
+npm test
+```
+
 ## Deploy to GitHub Pages
 
 Push to the `master` branch to build and deploy the app with GitHub Actions. In the repository settings, select **Settings → Pages → Build and deployment → Source → GitHub Actions**. The Vite configuration automatically uses the repository path for project Pages sites and the root path for `*.github.io` repositories.
