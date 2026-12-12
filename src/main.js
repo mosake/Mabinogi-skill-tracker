@@ -1,6 +1,7 @@
 import "./styles.css";
 
 const app = document.querySelector("#app");
+const baseUrl = import.meta.env.BASE_URL;
 const races = ["Human", "Elf", "Giant"];
 const totalKeys = ["ap", "remainingAp", "hp", "mp", "sp", "str", "int", "dex", "will", "luck", "cp"];
 const statGroups = [
@@ -51,8 +52,8 @@ function persist() {
 
 async function init() {
   [workbook, training] = await Promise.all([
-    fetch("/data.json").then((response) => response.json()),
-    fetch("/training.json").then((response) => response.json()),
+    fetch(`${baseUrl}data.json`).then((response) => response.json()),
+    fetch(`${baseUrl}training.json`).then((response) => response.json()),
   ]);
   for (const raceName of races) {
     saved[raceName] ??= {};
@@ -133,7 +134,7 @@ function renderStatRows(total) {
 
 function icon(name) {
   const iconName = categoryIcons[name];
-  return iconName ? `<img src="/icons/${iconName}.png" alt="">` : "*";
+  return iconName ? `<img src="${baseUrl}icons/${iconName}.png" alt="">` : "*";
 }
 
 function categoryClass(name) {
@@ -156,13 +157,13 @@ function render() {
   app.innerHTML = `
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark"><img src="/icons/mabinogi-skill-planner-logo.png" alt=""></div>
+        <div class="brand-mark"><img src="${baseUrl}icons/mabinogi-skill-planner-logo.png" alt=""></div>
         <div><strong>Mabinogi</strong><span>Skill Planner</span></div>
       </div>
       <nav class="race-nav" aria-label="Race">
         ${races.map((item) => `
           <button class="race-button ${race === item ? "active" : ""}" data-race="${item}">
-            <span class="race-avatar ${item.toLowerCase()}"><img src="/icons/${item.toLowerCase()}.png" alt=""></span>
+            <span class="race-avatar ${item.toLowerCase()}"><img src="${baseUrl}icons/${item.toLowerCase()}.png" alt=""></span>
             <span>${item}</span>
           </button>`).join("")}
       </nav>
