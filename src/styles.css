@@ -29,6 +29,7 @@
   --color-accent-shadow: #0784b51a;
   --color-icon: #5e7165;
   --color-brand-lime: #92b511;
+  --color-favorite: #c58a00;
   --radius-small: 3px;
   --radius-control: 4px;
   --radius-card: 5px;
@@ -151,9 +152,15 @@ button { cursor: pointer; }
 .skill-info { min-width: 0; }
 .skill-name-row { display: flex; align-items: center; min-width: 0; }
 .skill-name-row h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.favorite-toggle {
+  flex: 0 0 auto; margin-left: auto; padding: 0 2px; border: 0; background: transparent;
+  color: var(--color-muted); font-size: 16px; line-height: 1;
+}
+.favorite-toggle:hover, .favorite-toggle.active { color: var(--color-favorite); }
+.favorite-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .skill-info p { margin: 3px 0 5px; color: var(--color-muted); font-size: 10px; }
 .ap-remaining { margin-top: 5px; color: var(--color-positive); font-size: 9px; font-weight: 600; }
-.clear-rank { margin-left: auto; border: 0; background: transparent; color: var(--color-muted); font-size: 16px; line-height: 1; }
+.clear-rank { margin-left: 4px; border: 0; background: transparent; color: var(--color-muted); font-size: 16px; line-height: 1; }
 .skill-gains { display: flex; flex-wrap: wrap; gap: 4px; }
 .skill-gains span { color: var(--color-positive); background: var(--color-positive-light); border-radius: 4px; padding: 2px 4px; font-size: 8px; }
 .skill-gains.muted { color: var(--color-muted); font-size: 9px; }

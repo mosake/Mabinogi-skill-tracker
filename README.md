@@ -48,6 +48,7 @@ Push to the `master` branch to build and deploy the app with GitHub Actions. In 
 - Change ranks using the dropdown or the − / + controls. Skill rank caps are respected.
 - Skills with guide advice through Dan 2 also offer Dan 1, Dan 2, and Dan 3; Dan ranks retain Rank 1 AP, use Dan-specific stat bonuses when available, and Dan 3 shows training complete.
 - Search skills or filter by category. “All Skills” groups skills under category headings.
+- Use the star on any skill card to add or remove that skill from Favorites. Favorites are saved separately for each race in this browser.
 - AP spent, AP remaining to fully rank skills, and skill stat totals update as ranks change.
 - Progress is saved in this browser’s local storage.
 - Export downloads a JSON file for the currently selected race, including unranked skills. 

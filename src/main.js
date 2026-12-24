@@ -33,10 +33,16 @@ let category = "All";
 let view = "grid";
 let openSkill = null;
 const stateKey = "mabinogi-skill-planner";
+const favoritesKey = `${stateKey}-favorites`;
 let saved = loadSaved();
+let favorites = loadFavorites();
 
 function emptyProgress() {
   return Object.fromEntries(races.map((raceName) => [raceName, {}]));
+}
+
+function emptyFavorites() {
+  return Object.fromEntries(races.map((raceName) => [raceName, []]));
 }
 
 function loadSaved() {
@@ -47,8 +53,37 @@ function loadSaved() {
   }
 }
 
+function loadFavorites() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(favoritesKey)) || {};
+    return Object.fromEntries(races.map((raceName) => [
+      raceName,
+      Array.isArray(stored[raceName]) ? stored[raceName].filter((name) => typeof name === "string") : [],
+    ]));
+  } catch {
+    return emptyFavorites();
+  }
+}
+
 function persist() {
   localStorage.setItem(stateKey, JSON.stringify(saved));
+}
+
+function persistFavorites() {
+  localStorage.setItem(favoritesKey, JSON.stringify(favorites));
+}
+
+function isFavorite(skill) {
+  return favorites[race].includes(skill.name);
+}
+
+function toggleFavorite(name) {
+  const raceFavorites = favorites[race];
+  favorites[race] = raceFavorites.includes(name)
+    ? raceFavorites.filter((favorite) => favorite !== name)
+    : [...raceFavorites, name];
+  persistFavorites();
+  render();
 }
 
 async function init() {
@@ -126,14 +161,19 @@ function categoryClass(name) {
 function render() {
   const previousScrollY = window.scrollY;
   const skills = workbook.races[race];
-  const categories = ["All", "Dan Training", ...new Set(skills.map((skill) => skill.category))];
+  const categories = ["All", "Favorites", "Dan Training", ...new Set(skills.map((skill) => skill.category))];
   if (!categories.includes(category)) category = "All";
   const filtered = skills.filter((skill) => {
     const categoryMatch = category === "All"
-      || (category === "Dan Training" ? ranksForSkill(skill).some((rank) => rank.startsWith("Dan ")) : skill.category === category);
+      || (category === "Favorites" ? isFavorite(skill)
+        : category === "Dan Training" ? ranksForSkill(skill).some((rank) => rank.startsWith("Dan "))
+          : skill.category === category);
     const queryMatch = skill.name.toLowerCase().includes(query.toLowerCase());
     return categoryMatch && queryMatch;
   });
+  const emptyMessage = category === "Favorites" && !query
+    ? "No favorite skills yet. Add one with the star on a skill card."
+    : "No skills match your search.";
   const total = totals();
 
   app.innerHTML = `
@@ -208,7 +248,7 @@ function render() {
         <div class="skills ${view === "list" ? "list-view" : ""}">
           ${category === "All"
             ? renderSkillGroups(filtered)
-            : filtered.map((skill) => renderSkill(skill)).join("") || `<div class="empty">No skills match your search.</div>`}
+            : filtered.map((skill) => renderSkill(skill)).join("") || `<div class="empty">${emptyMessage}</div>`}
         </div>
       </section>
       ${openSkill ? renderTrainingDialog(openSkill) : ""}
@@ -252,6 +292,9 @@ function render() {
   });
   document.querySelectorAll("[data-clear]").forEach((button) => {
     button.addEventListener("click", () => setRank(findSkill(button.dataset.clear), null));
+  });
+  document.querySelectorAll("[data-favorite]").forEach((button) => {
+    button.addEventListener("click", () => toggleFavorite(button.dataset.favorite));
   });
   document.querySelector("#search").addEventListener("input", (event) => {
     query = event.target.value;
@@ -434,6 +477,7 @@ function changeRank(name, direction) {
 
 function renderSkill(skill) {
   const rank = selectedRank(skill);
+  const favorite = isFavorite(skill);
   const displayedRank = rank || "N";
   const availableRanks = ranksForSkill(skill);
   const rankIndex = availableRanks.indexOf(displayedRank);
@@ -451,6 +495,7 @@ function renderSkill(skill) {
       <div class="skill-info">
         <div class="skill-name-row">
           <h3>${escapeHtml(skill.name)}</h3>
+          <button class="favorite-toggle ${favorite ? "active" : ""}" type="button" data-favorite="${escapeHtml(skill.name)}" aria-pressed="${favorite}" aria-label="${favorite ? "Remove" : "Add"} ${escapeHtml(skill.name)} ${favorite ? "from" : "to"} favorites" title="${favorite ? "Remove from" : "Add to"} favorites">${favorite ? "★" : "☆"}</button>
           ${rank ? `<button class="clear-rank" data-clear="${escapeHtml(skill.name)}" title="Reset to Rank N">×</button>` : ""}
         </div>
         <p>${skill.category}</p>
